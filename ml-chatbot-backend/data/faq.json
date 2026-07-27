@@ -1,0 +1,30 @@
+[
+  {
+    "question": "What is the capital of France?",
+    "answer": "Paris"
+  },
+  {
+    "question": "What is our refund policy?",
+    "answer": "You can return any item within 30 days of purchase for a full refund. Items must be in original condition with all tags and packaging intact."
+  },
+  {
+    "question": "What is our shipping policy?",
+    "answer": "We offer free standard shipping on all orders. Expedited shipping options are available at checkout."
+  },
+  {
+    "question": "Where can I track my order?",
+    "answer": "You can track your order by logging into your account and clicking on the 'Track My Order' link."
+  },
+  {
+    "question": "How can I contact customer service?",
+    "answer": "You can contact customer service by clicking on the 'Contact Us' link at the bottom of the page."
+  },
+  {
+    "question": "What is our cancellation policy?",
+    "answer": "You can cancel an order anytime before it is shipped. Once an order is shipped, it cannot be cancelled."
+  },
+  {
+    "question": "What is our privacy policy?",
+    "answer": "We respect your privacy and will not share your personal information with any third parties. We use your information to process your orders and improve our services."
+  }
+]
