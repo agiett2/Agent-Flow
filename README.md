@@ -1,90 +1,101 @@
 # AI Chat
 
-AI Chat is a full-stack chatbot with retrieval-augmented generation (RAG). It
-uses a local FAQ knowledge base to find relevant context before asking an AI
-model to generate a response.
+AI Chat is a full-stack chatbot with retrieval-augmented generation (RAG). For
+each message, the backend looks up the most relevant entries in a local FAQ
+file and includes them in the prompt sent to OpenAI or Google Gemini.
 
-## What the application includes
+## Features
 
-- A responsive chat interface with conversation history, loading states,
-  automatic scrolling, and error feedback
-- A React and TypeScript frontend styled with Tailwind CSS
-- An Express API that validates and processes chat requests
-- OpenAI and Google Gemini providers for text generation and embeddings
-- RAG retrieval that embeds FAQ answers, ranks them with cosine similarity,
-  and adds the two closest matches to the model prompt
-- JSON knowledge-base files that can be updated with application-specific
-  questions and answers
+- Chat interface with conversation history, loading states, automatic
+  scrolling, and error feedback
+- Express API with a single chat endpoint
+- Switchable LLM provider (OpenAI or Gemini) chosen per request
+- RAG over `faq.json`: answers are embedded, ranked by cosine similarity, and
+  the top two matches are added to the prompt as context
+- If the FAQ has no relevant answer, the model is told to say so and then
+  answer from general knowledge
 
-The frontend currently uses OpenAI by default. The backend can also route
-requests to Gemini based on the `modelName` sent to the chat API.
+## Tech stack
 
-## Technology
-
-### Frontend
-
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS
-- Bootstrap Icons
-
-### Backend
-
-- Node.js
-- Express 5
-- OpenAI API
-- Google Gemini API
-- Cosine-similarity retrieval
+| Layer    | Tools                                                                 |
+| -------- | --------------------------------------------------------------------- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Bootstrap Icons           |
+| Backend  | Node.js, Express 5, `openai`, `@google/genai`, `compute-cosine-similarity` |
 
 ## Project structure
 
 ```text
 AI-CHAT/
-├── ml-chatbot/                  # React frontend
+├── ml-chatbot/                  # React frontend (Vite)
 │   └── src/
-│       ├── api/                 # Backend API client
-│       ├── components/          # Chat UI
-│       ├── hooks/               # Chat state and request handling
-│       └── types/               # TypeScript data types
+│       ├── api/chat.api.ts      # Calls POST /api/chat
+│       ├── components/          # Chat, header, messages, input
+│       ├── hooks/useChat.ts     # Chat state and request handling
+│       └── types/               # TypeScript types
 └── ml-chatbot-backend/          # Express backend
-    ├── data/                    # FAQ and knowledge-base JSON files
+    ├── data/
+    │   ├── faq.json             # Knowledge base used for RAG
+    │   └── knowledgeBase.json   # Used only by the simple (non-embedding) prompt
     ├── src/
-    │   ├── chatRouter.js        # Chat endpoint and provider selection
-    │   ├── geminiProvider.js    # Gemini generation and embeddings
-    │   ├── openaiProvider.js    # OpenAI generation and embeddings
-    │   └── rag.js               # Retrieval and prompt preparation
-    └── server.js                # API server entry point
+    │   ├── chatRouter.js        # POST /api/chat and provider selection
+    │   ├── geminiProvider.js    # Gemini generation + embeddings
+    │   ├── openaiProvider.js    # OpenAI generation + embeddings
+    │   └── rag.js               # FAQ loading, ranking, prompt building
+    └── server.js                # Server entry point
 ```
+
+## How it works
+
+```text
+Browser ──POST /api/chat──▶ chatRouter
+                              1. embed the user message
+                              2. embed every FAQ answer in faq.json
+                              3. rank answers by cosine similarity, keep top 2
+                              4. build a prompt: instructions + context + question
+                              5. generate a reply with the selected provider
+Browser ◀────{ reply }─────────┘
+```
+
+Embedding models: OpenAI `text-embedding-3-small`, Gemini `gemini-embedding-2`.
+The generation model for each provider comes from your environment variables.
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js
+- Node.js 20.6 or newer (the backend uses `node --env-file`)
 - An OpenAI API key and/or a Google Gemini API key
 
-### 1. Configure the backend
+### 1. Backend
 
 Create `ml-chatbot-backend/.env`:
 
 ```env
 PORT=3000
+
+# Needed to use OpenAI
 OPENAI_API_KEY=your_openai_api_key
 OPENAI_MODEL=your_openai_model
+
+# Needed to use Gemini
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=your_gemini_model
 ```
 
-Install dependencies and start the server:
+You only need the key and model for the provider(s) you plan to use. A missing
+key or model makes requests to that provider fail with a 500.
 
 ```bash
 cd ml-chatbot-backend
 npm install
-npm run dev
+npm run dev     # auto-restarts on changes
+# or: npm start
 ```
 
-### 2. Configure the frontend
+The server listens on `http://localhost:3000` by default. `GET /` returns a
+plain-text health message.
+
+### 2. Frontend
 
 Create `ml-chatbot/.env`:
 
@@ -92,42 +103,71 @@ Create `ml-chatbot/.env`:
 VITE_API_URL=http://localhost:3000
 ```
 
-Install dependencies and start the application:
-
 ```bash
 cd ml-chatbot
 npm install
 npm run dev
 ```
 
-Open the local URL shown by Vite, normally `http://localhost:5173`.
+Open the URL Vite prints, normally `http://localhost:5173`. To use another
+port: `npm run dev -- --port 4200`.
+
+Other frontend scripts: `npm run build` (type-check and build), `npm run lint`,
+`npm run preview`.
 
 ## API
 
 ### `POST /api/chat`
 
-Request:
+Request body:
 
-```json
-{
-  "message": "What is the refund policy?",
-  "modelName": "gbt"
-}
+| Field       | Type   | Description                                                        |
+| ----------- | ------ | ------------------------------------------------------------------ |
+| `message`   | string | Required. The user's question.                                     |
+| `modelName` | string | `"gbt"` selects OpenAI. Any other value (or none) selects Gemini.  |
+
+```bash
+curl -X POST http://localhost:3000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "What is your refund policy?", "modelName": "gbt"}'
 ```
 
-`modelName: "gbt"` selects OpenAI; other values currently select Gemini.
-
-Response:
+Success (`200`):
 
 ```json
-{
-  "reply": "You can return an item within 30 days of purchase..."
-}
+{ "reply": "You can return any item within 30 days of purchase..." }
 ```
 
-## Knowledge base
+Errors:
 
-The active RAG data is stored in
-`ml-chatbot-backend/data/faq.json`. Each entry contains a `question` and an
-`answer`. The backend currently embeds the answers on every chat request and
-uses the two most similar entries as context.
+- `400` `{ "error": "Message is required" }` when `message` is missing
+- `500` `{ "error": "Internal server error" }` for provider, configuration, or
+  knowledge-base failures (details are logged on the server)
+
+The frontend currently sends `"gbt"`, so it uses OpenAI by default.
+
+## Customizing the knowledge base
+
+Edit `ml-chatbot-backend/data/faq.json`, a JSON array of objects:
+
+```json
+[
+  { "question": "What is our refund policy?", "answer": "You can return any item within 30 days..." }
+]
+```
+
+Only the `answer` text is embedded and matched, so write answers that contain
+the terms users are likely to ask about. The file is re-read on every request,
+so changes take effect without a restart. The bundled entries are sample data;
+replace them with your own content.
+
+## Known limitations
+
+- **FAQ embeddings are recomputed on every request.** This costs one embedding
+  call over the whole FAQ per message, and gets slower and more expensive as
+  the FAQ grows. Caching the vectors is the natural next improvement.
+- **No conversation memory.** Each request contains only the latest message.
+- **CORS is open to all origins** and the API has no authentication or rate
+  limiting. Restrict both before exposing it publicly.
+- The server logs user messages, prompts, and embedding vectors to the console.
+- There are no automated tests yet.

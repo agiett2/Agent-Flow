@@ -75,8 +75,8 @@ router.post("/chat", async (req, res) => {
 
     res.json({ reply: response });
   } catch (error) {
-    console.error("Error in chat route:", error);
-    res.status(500).json({ error: "Internal server error" });
+    console.error("Error generating response from llm provider:", error);
+    res.status(500).json({ error: "Failed to get response from llm provider" });
   }
 });
 
