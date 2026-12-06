@@ -24,9 +24,6 @@ class RagProvider {
       .sort((a, b) => b.score - a.score)
       .slice(0, 2);
 
-      console.log("query vector", queryVector);
-      console.log("Top 2 ranked FAQ vectors", ranked);
-
     // This is the context that will be used to answer the question
     // commented out is the question and answer context
     // const context = ranked.map((item) => `Q: ${item.question}\nA: ${item.answer}`).join("\n\n");

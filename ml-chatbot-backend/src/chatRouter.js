@@ -7,15 +7,21 @@ const router = express.Router();
 
 router.post("/chat", async (req, res) => {
   const { message, modelName } = req.body;
-  if (!message) {
-    return res.status(400).json({ error: "Message is required" });
+  if (typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({ error: "Message must be a non-empty string" });
   }
 
-  console.log(`Received message: ${message}`);
+  if (message.length > 4_000) {
+    return res.status(400).json({ error: "Message must be 4,000 characters or fewer" });
+  }
+
+  if (!["openai", "gemini"].includes(modelName)) {
+    return res.status(400).json({ error: "modelName must be openai or gemini" });
+  }
 
   try {
     let llmProvider;
-    if (modelName === "gbt") {
+    if (modelName === "openai") {
       llmProvider = new OpenAIProvider(
         process.env.OPENAI_API_KEY,
         process.env.OPENAI_MODEL,
@@ -29,7 +35,7 @@ router.post("/chat", async (req, res) => {
     // const response = await geminiProvider.generateResponse(message);
 
     // For RAG with embeddings, we would first need to generate the query embedding
-    const queryEmbedding = await llmProvider.generateEmbeddings(message);
+    const queryEmbedding = await llmProvider.generateEmbeddings(message.trim());
     const queryVector = queryEmbedding[0];
 
     // Fetch FAQ vectors from faq,json file
@@ -61,21 +67,18 @@ router.post("/chat", async (req, res) => {
     }));
 
     const prompt = ragProvider.prepareRagPrompt(
-      message,
+      message.trim(),
       queryVector,
       faqVectors,
     );
-
-    // const prompt = ragProvider.prepareSimpleRagPrompt(message);
-    console.log(`Prepared prompt: ${prompt}`);
 
     // Generate response using the llm provider
 
     const response = await llmProvider.generateResponse(prompt);
 
     res.json({ reply: response });
-  } catch (error) {
-    console.error("Error generating response from llm provider:", error);
+  } catch {
+    console.error("The LLM provider request failed");
     res.status(500).json({ error: "Failed to get response from llm provider" });
   }
 });

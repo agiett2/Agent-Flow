@@ -25,9 +25,9 @@ class GeminiProvider {
         },
       });
       return response.output_text || "no response from the model";
-    } catch (error) {
-      console.error("Error generating response:", error);
-      throw error;
+    } catch {
+      console.error("Gemini response generation failed");
+      throw new Error("Gemini response generation failed");
     }
   }
 
@@ -56,9 +56,9 @@ class GeminiProvider {
       }
 
       return embeddings;
-    } catch (error) {
-      console.error("Error generating embeddings:", error);
-      throw error;
+    } catch {
+      console.error("Gemini embedding generation failed");
+      throw new Error("Gemini embedding generation failed");
     }
   }
 }

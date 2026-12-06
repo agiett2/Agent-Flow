@@ -1,21 +1,25 @@
-import type { NextFunction, Request, Response } from "express";
+import type { Request, Response } from "express";
 import { GEMINI } from "../services/gemini.service.ts";
 
 
 export class ChatController {
 
-   static async generateResponse(req: Request, res: Response, next: NextFunction) {
+   static async generateResponse(req: Request, res: Response) {
         const { message } = req.body;
-        if (!message) {
-            return res.status(400).json({ error: "Message is required" });
+        if (typeof message !== "string" || !message.trim()) {
+            return res.status(400).json({ error: "Message must be a non-empty string" });
+        }
+
+        if (message.length > 4_000) {
+            return res.status(400).json({ error: "Message must be 4,000 characters or fewer" });
         }
         
         try {
-            const response = await GEMINI.generateResponse(message);
+            const response = await GEMINI.generateResponse(message.trim());
             res.json({reply: response });
         }
-        catch (error) {
-            console.error("Error generating response from llm provider:", error);
+        catch {
+            console.error("The LLM provider request failed");
             res.status(500).json({ error: "Failed to get response from llm provider" });
         }
     }

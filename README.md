@@ -1,47 +1,66 @@
 # AI Chat
 
-AI Chat is a full-stack chatbot with retrieval-augmented generation (RAG). For
-each message, the backend looks up the most relevant entries in a local FAQ
-file and includes them in the prompt sent to OpenAI or Google Gemini.
+AI Chat is a learning workspace with a React chat client and two Node.js
+backends:
+
+- `ml-chatbot-backend`: a retrieval-augmented generation (RAG) API supporting
+  OpenAI and Google Gemini
+- `agentic-app-backend`: a TypeScript API with Gemini chat, sample customer and
+  order resources, and weather lookup
+
+All provider credentials stay server-side and are loaded from ignored `.env`
+files.
 
 ## Features
 
 - Chat interface with conversation history, loading states, automatic
   scrolling, and error feedback
-- Express API with a single chat endpoint
-- Switchable LLM provider (OpenAI or Gemini) chosen per request
+- Express APIs with request-size limits, security headers, origin allowlists,
+  and rate limits on paid provider routes
+- Switchable RAG provider (OpenAI or Gemini) chosen per request
 - RAG over `faq.json`: answers are embedded, ranked by cosine similarity, and
   the top two matches are added to the prompt as context
-- If the FAQ has no relevant answer, the model is told to say so and then
-  answer from general knowledge
+- TypeScript agentic API with Gemini, mock customer/order data, and weather
+- HTTPS-only weather-provider requests
 
 ## Tech stack
 
-| Layer    | Tools                                                                 |
-| -------- | --------------------------------------------------------------------- |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Bootstrap Icons           |
-| Backend  | Node.js, Express 5, `openai`, `@google/genai`, `compute-cosine-similarity` |
+| Layer | Tools |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Bootstrap Icons |
+| Backends | Node.js, Express 5, TypeScript/JavaScript, Helmet, express-rate-limit |
+| AI/RAG | OpenAI, Google Gemini, cosine-similarity retrieval |
 
 ## Project structure
 
 ```text
 AI-CHAT/
 ├── ml-chatbot/                  # React frontend (Vite)
+│   ├── .env.example             # Safe frontend configuration template
 │   └── src/
 │       ├── api/chat.api.ts      # Calls POST /api/chat
 │       ├── components/          # Chat, header, messages, input
 │       ├── hooks/useChat.ts     # Chat state and request handling
 │       └── types/               # TypeScript types
-└── ml-chatbot-backend/          # Express backend
-    ├── data/
-    │   ├── faq.json             # Knowledge base used for RAG
-    │   └── knowledgeBase.json   # Used only by the simple (non-embedding) prompt
-    ├── src/
-    │   ├── chatRouter.js        # POST /api/chat and provider selection
-    │   ├── geminiProvider.js    # Gemini generation + embeddings
-    │   ├── openaiProvider.js    # OpenAI generation + embeddings
-    │   └── rag.js               # FAQ loading, ranking, prompt building
-    └── server.js                # Server entry point
+├── ml-chatbot-backend/          # JavaScript RAG backend
+│   ├── .env.example             # RAG backend configuration template
+│   ├── data/
+│   │   ├── faq.json             # Knowledge base used for RAG
+│   │   └── knowledgeBase.json   # Used only by the simple (non-embedding) prompt
+│   ├── src/
+│   │   ├── chatRouter.js        # POST /api/chat and provider selection
+│   │   ├── geminiProvider.js    # Gemini generation + embeddings
+│   │   ├── openaiProvider.js    # OpenAI generation + embeddings
+│   │   └── rag.js               # FAQ loading, ranking, prompt building
+│   └── server.js                # Server entry point
+└── agentic-app-backend/         # TypeScript agentic API
+    ├── .env.example             # Agentic backend configuration template
+    └── src/
+        ├── controllers/         # HTTP request validation and responses
+        ├── data/                # Synthetic sample customer/order data
+        ├── routes/              # Chat, customer, order, and weather routes
+        ├── services/            # Gemini, weather, customer, and order logic
+        └── index.ts             # Hardened Express server entry point
 ```
 
 ## How it works
@@ -66,45 +85,24 @@ The generation model for each provider comes from your environment variables.
 - Node.js 20.6 or newer (the backend uses `node --env-file`)
 - An OpenAI API key and/or a Google Gemini API key
 
-### 1. Backend
+### 1. RAG backend
 
-Create `ml-chatbot-backend/.env`:
-
-```env
-PORT=3000
-
-# Needed to use OpenAI
-OPENAI_API_KEY=your_openai_api_key
-OPENAI_MODEL=your_openai_model
-
-# Needed to use Gemini
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=your_gemini_model
-```
-
-You only need the key and model for the provider(s) you plan to use. A missing
-key or model makes requests to that provider fail with a 500.
+Copy the safe environment template, then replace its placeholders locally:
 
 ```bash
 cd ml-chatbot-backend
+cp .env.example .env
 npm install
-npm run dev     # auto-restarts on changes
-# or: npm start
+npm run dev
 ```
 
-The server listens on `http://localhost:3000` by default. `GET /` returns a
-plain-text health message.
+The RAG API listens on `http://localhost:3000` by default.
 
 ### 2. Frontend
 
-Create `ml-chatbot/.env`:
-
-```env
-VITE_API_URL=http://localhost:3000
-```
-
 ```bash
 cd ml-chatbot
+cp .env.example .env
 npm install
 npm run dev
 ```
@@ -115,21 +113,40 @@ port: `npm run dev -- --port 4200`.
 Other frontend scripts: `npm run build` (type-check and build), `npm run lint`,
 `npm run preview`.
 
+### 3. Agentic backend
+
+The agentic API defaults to port `3001` in its example configuration so both
+backends can run at once:
+
+```bash
+cd agentic-app-backend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Set `GEMINI_API_KEY`, `GEMINI_MODEL`, and `WEATHER_API_KEY` in the local
+`.env`. The customer and order endpoints use synthetic sample data.
+
+`ALLOWED_ORIGINS` is a comma-separated allowlist. Add only trusted frontend
+origins and never use `*`. `PAID_API_RATE_LIMIT` controls paid AI/weather
+requests per IP during each 15-minute window.
+
 ## API
 
 ### `POST /api/chat`
 
 Request body:
 
-| Field       | Type   | Description                                                        |
-| ----------- | ------ | ------------------------------------------------------------------ |
-| `message`   | string | Required. The user's question.                                     |
-| `modelName` | string | `"gbt"` selects OpenAI. Any other value (or none) selects Gemini.  |
+| Field | Type | Description |
+| --- | --- | --- |
+| `message` | string | Required; 1–4,000 characters. |
+| `modelName` | string | Required; either `"openai"` or `"gemini"`. |
 
 ```bash
 curl -X POST http://localhost:3000/api/chat \
   -H "Content-Type: application/json" \
-  -d '{"message": "What is your refund policy?", "modelName": "gbt"}'
+  -d '{"message": "What is your refund policy?", "modelName": "openai"}'
 ```
 
 Success (`200`):
@@ -138,13 +155,17 @@ Success (`200`):
 { "reply": "You can return any item within 30 days of purchase..." }
 ```
 
-Errors:
+The frontend uses OpenAI by default. Provider model names and credentials come
+only from the backend environment; callers cannot supply arbitrary model IDs.
 
-- `400` `{ "error": "Message is required" }` when `message` is missing
-- `500` `{ "error": "Internal server error" }` for provider, configuration, or
-  knowledge-base failures (details are logged on the server)
+### Agentic API
 
-The frontend currently sends `"gbt"`, so it uses OpenAI by default.
+- `POST /api/chat` — Gemini chat (`{ "message": "..." }`)
+- `GET /api/customers?limit=10` — synthetic customer records
+- `GET /api/customers/:id` — one synthetic customer
+- `GET /api/orders?limit=10` — synthetic order records
+- `GET /api/orders/:id` — one synthetic order
+- `GET /api/weather?q=London` — current weather via WeatherAPI over HTTPS
 
 ## Customizing the knowledge base
 
@@ -161,13 +182,27 @@ the terms users are likely to ask about. The file is re-read on every request,
 so changes take effect without a restart. The bundled entries are sample data;
 replace them with your own content.
 
+## Security before deployment
+
+- Never commit `.env` files. Commit only `.env.example` placeholders.
+- Use new, project-scoped API keys with provider-side quotas and restrictions.
+- Rotate a key immediately if it was committed, logged, or shared; deleting it
+  from Git does not revoke it.
+- Set `ALLOWED_ORIGINS` to the exact production frontend origins.
+- Keep provider keys on the server. Variables prefixed with `VITE_` are public
+  in the browser bundle and must never contain secrets.
+- Put production APIs behind HTTPS and an infrastructure-level rate limiter.
+
+Both backends apply Helmet security headers, JSON body-size limits, explicit
+CORS allowlists, and per-IP rate limits. Paid API routes have a stricter limit.
+
 ## Known limitations
 
 - **FAQ embeddings are recomputed on every request.** This costs one embedding
   call over the whole FAQ per message, and gets slower and more expensive as
   the FAQ grows. Caching the vectors is the natural next improvement.
 - **No conversation memory.** Each request contains only the latest message.
-- **CORS is open to all origins** and the API has no authentication or rate
-  limiting. Restrict both before exposing it publicly.
-- The server logs user messages, prompts, and embedding vectors to the console.
+- The in-memory rate limiter does not coordinate limits across multiple server
+  instances; use a shared store or gateway in a scaled deployment.
+- The APIs do not include end-user authentication.
 - There are no automated tests yet.

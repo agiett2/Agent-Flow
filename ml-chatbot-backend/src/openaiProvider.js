@@ -24,9 +24,9 @@ class OpenAIProvider {
         input: prompt,
       });
       return response.output_text || "No response from OpenAI";
-    } catch (error) {
-      console.error("Error generating response:", error);
-      throw new Error(`Failed to generate response: ${error.message}`);
+    } catch {
+      console.error("OpenAI response generation failed");
+      throw new Error("OpenAI response generation failed");
     }
   }
 
@@ -38,9 +38,9 @@ class OpenAIProvider {
         encoding_format: "float",
       });
       return response.data.map((item) => item.embedding);
-    } catch (error) {
-      console.error("Error generating embeddings:", error);
-      throw new Error(`Failed to generate embeddings: ${error.message}`);
+    } catch {
+      console.error("OpenAI embedding generation failed");
+      throw new Error("OpenAI embedding generation failed");
     }
   }
 }

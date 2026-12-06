@@ -4,11 +4,15 @@ import { OrderService } from "../services/order.service.ts";
 export class OrdersController {
     static async getAllOrders(req: Request, res: Response) {
         try {
-            const limit = req.query ? Number(req.query) : undefined;
+            const limit = req.query.limit ? Number(req.query.limit) : undefined;
+            if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 100)) {
+                return res.status(400).json({ error: 'Limit must be an integer from 1 to 100' });
+            }
+
             const orders = await OrderService.getLatestOrders(limit);
             res.json(orders);
-        } catch (error) {
-            console.error('Error fetching orders:', error);
+        } catch {
+            console.error('Unable to fetch orders');
             res.status(500).json({ error: 'Unable to fetch orders' });
         }
     }
@@ -22,8 +26,8 @@ export class OrdersController {
             }
             res.json(order);
 
-        } catch (error) {
-            console.error('Error fetching order:', error);
+        } catch {
+            console.error('Unable to fetch order');
             res.status(500).json({ error: 'Unable to fetch order' });
         }
     }

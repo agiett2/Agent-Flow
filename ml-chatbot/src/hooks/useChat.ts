@@ -7,7 +7,6 @@ export function useChat() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [modelName, setModelName] = useState("gbt");
   const sendMessage = useCallback(
     async (event?: FormEvent) => {
       event?.preventDefault();
@@ -25,11 +24,10 @@ export function useChat() {
       setMessage("");
       setLoading(true);
       setError(null);
-      setModelName(modelName);
 
       try {
         // await new Promise((resolve) => setTimeout(resolve, 1500))
-        const response = await sendMessageToLLM(message, modelName);
+        const response = await sendMessageToLLM(trimmed, "openai");
 
         const botMessage: ChatMessage = {
           id: crypto.randomUUID(),
