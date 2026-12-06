@@ -1,19 +1,31 @@
 import { GoogleGenAI } from "@google/genai";
 
-export class GeminiService {
-  apiKey: string;
-  modelName: string;
-  genAi: GoogleGenAI;
-  constructor(apiKey: string, modelName: string) {
-    this.apiKey = apiKey;
+class GeminiService {
+  private static instance: GeminiService;
+  private readonly modelName: string;
+  private readonly genAi: GoogleGenAI;
+  
+  constructor() {
+    const apiKey = process.env.GEMINI_API_KEY;
+    const modelName = process.env.GEMINI_MODEL;
+
+    if (!apiKey) {
+      throw new Error("GEMINI_API_KEY is Required");
+    }
+
+    if (!modelName) {
+      throw new Error("GEMINI_MODEL is Required");
+    }
+
     this.modelName = modelName;
-    if (!this.apiKey) {
-      throw new Error("API key is required");
+    this.genAi = new GoogleGenAI({apiKey});
+  }
+  
+  public static getInstance(): GeminiService {
+    if (!GeminiService.instance) {
+      GeminiService.instance = new GeminiService();
     }
-    if (!this.modelName) {
-      throw new Error("Model name is required");
-    }
-    this.genAi = new GoogleGenAI({apiKey: this.apiKey});
+    return this.instance;
   }
 
   async generateResponse(prompt: string): Promise<string> {
@@ -65,4 +77,6 @@ export class GeminiService {
     }
   }
 }
+export const GEMINI = GeminiService.getInstance();
+
 

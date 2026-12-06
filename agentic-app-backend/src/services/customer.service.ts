@@ -6,10 +6,7 @@ export class CustomerService {
         if(limit && limit > 0 ) {
             return sortedCustomers.slice(0, limit);
         }
-        else {
-            return sortedCustomers;
-        }
-        
+         return sortedCustomers;
     }
 
     static async getCustomerById(id: string): Promise<typeof MOCK_CUSTOMERS[number] | null> {

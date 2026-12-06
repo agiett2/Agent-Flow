@@ -1,4 +1,4 @@
-import { MOCK_CUSTOMERS } from "../data/customers.data.ts";
+
 import type { Request, Response } from "express";
 import { CustomerService } from "../services/customer.service.ts";
 
@@ -6,6 +6,7 @@ export class CustomerController {
     static async getCustomers(req: Request, res: Response) {
         try {
             const limit = req.query.limit ? Number(req.query.limit) : undefined;
+            console.log('limit', limit);
             const customers = await CustomerService.getLatestCustomers(limit);
             res.json(customers);
         } catch (error) {

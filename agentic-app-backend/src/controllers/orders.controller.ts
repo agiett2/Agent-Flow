@@ -1,4 +1,4 @@
-import { MOCK_ORDERS } from "../data/orders.data.ts";
+
 import type { Request, Response } from "express";
 import { OrderService } from "../services/order.service.ts";
 export class OrdersController {
@@ -14,11 +14,17 @@ export class OrdersController {
     }
 
     static async getOrderById(req: Request, res: Response) {
-        const { id } = req.params;
-        const order = MOCK_ORDERS.find((order) => order._id === id);
-        if (!order) {
-            return res.status(404).json({ error: "Order not found" });
+        try {
+            const { id } = req.params;
+            const order = await OrderService.getOrderById(String(id));
+            if (!order) {
+                return res.status(404).json({ error: 'Order not found' });
+            }
+            res.json(order);
+
+        } catch (error) {
+            console.error('Error fetching order:', error);
+            res.status(500).json({ error: 'Unable to fetch order' });
         }
-        res.json(order);
     }
 }
