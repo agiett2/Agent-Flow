@@ -1,6 +1,6 @@
-# AgentFlow
+# Agent-Flow
 
-AgentFlow is a learning workspace with a React chat client and two Node.js
+Agent-Flow is a learning workspace with a React chat client and two Node.js
 backends:
 
 - `ml-chatbot-backend`: a retrieval-augmented generation (RAG) API supporting
