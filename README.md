@@ -1,6 +1,6 @@
-# AI Chat
+# AgentFlow
 
-AI Chat is a learning workspace with a React chat client and two Node.js
+AgentFlow is a learning workspace with a React chat client and two Node.js
 backends:
 
 - `ml-chatbot-backend`: a retrieval-augmented generation (RAG) API supporting
@@ -34,7 +34,7 @@ files.
 ## Project structure
 
 ```text
-AI-CHAT/
+AgentFlow/
 ├── ml-chatbot/                  # React frontend (Vite)
 │   ├── .env.example             # Safe frontend configuration template
 │   └── src/
